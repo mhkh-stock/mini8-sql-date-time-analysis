@@ -18,6 +18,13 @@ Asserts (exit 1 on failure):
   - Q09: buckets sum to 12 orders and PKR 24660, 5 buckets present
   - Q10: 365 days, >= 20 zero-sales days, best day = max daily revenue,
     rolling 7-day average on 2025-01-07 matches the recomputed mean
+  - headline figures the README states are pinned: Q01 Aug 5940
+    (+12.71%), Q02 YoY range 14.86-25.0%, Q04 Thu 9110 / Tue 4790,
+    Q06 Ali Haider 128 days / Ayesha Khan 35 orders, Q07 19/22
+    signup-month + 18 repeat, Q08 quarters + QoQ, Q09 90+ 5900 /
+    current 4200, Q10 best day 2025-08-14 + exactly 175 zero days
+  - .gitignore ignores the built data/demo.db; the suite ran its
+    full size (floor check, so checks can never silently go missing)
 """
 import calendar
 import csv
@@ -33,6 +40,7 @@ OUT = BASE / "outputs"
 SEED = 20251107
 AS_OF = "2025-12-31"
 fails = []
+total = 0
 
 # ---------------------------------------------------------------- data
 MENU = [  # (item, category, unit_price_pkr, weight)
@@ -206,6 +214,8 @@ def load_db(con):
 
 
 def check(name, cond, detail=""):
+    global total
+    total += 1
     print(f"{'PASS' if cond else 'FAIL'}: {name} {detail}")
     if not cond:
         fails.append(name)
@@ -322,6 +332,62 @@ def main():
     actual_avg = dict((r[0], r[2]) for r in q10)["2025-01-07"]
     check("Q10 rolling 7d avg on 2025-01-07 matches recomputation",
           actual_avg == expected_avg, f"({actual_avg} vs {expected_avg})")
+
+    # Headline figures the README states (Queries table + Key
+    # findings) — each pinned by its own check, so a wrong number
+    # can never ship again.
+    aug = [r for r in q01 if r[0] == "2025-08"][0]
+    check("Q01 Aug revenue 5,940, MoM +12.71%",
+          aug[1] == 5940 and aug[3] == 12.71, str(aug))
+    trading_yoy = [r[3] for r in q02 if r[2] > 0]
+    check("Q02 trading-month YoY growth 14.86-25.0%",
+          min(trading_yoy) == 14.86 and max(trading_yoy) == 25.0,
+          f"{min(trading_yoy)}..{max(trading_yoy)}")
+    thu = [r for r in q04 if r[1] == "Thursday"][0]
+    tue = [r for r in q04 if r[1] == "Tuesday"][0]
+    check("Q04 Thursday 9,110 (18.10%, 45 orders)",
+          thu[3] == 9110 and thu[4] == 18.10 and thu[2] == 45, str(thu))
+    check("Q04 Tuesday 4,790 (9.52%, 24 orders)",
+          tue[3] == 4790 and tue[4] == 9.52 and tue[2] == 24, str(tue))
+    ali = [r for r in q06 if r[1] == "Ali Haider"][0]
+    ayesha = [r for r in q06 if r[1] == "Ayesha Khan"][0]
+    check("Q06 most lapsed Ali Haider, 128 days",
+          ali[5] == 128, str(ali))
+    check("Q06 most active Ayesha Khan, 35 orders, last 2025-12-31",
+          ayesha[3] == 35 and ayesha[4] == "2025-12-31", str(ayesha))
+    check("Q07 19 of 22 bought in signup month",
+          sum(r[3] for r in q07) == 19)
+    check("Q07 18 repeat buyers",
+          sum(r[5] for r in q07) == 18)
+    quarters = {r[0]: r[1] for r in q08}
+    check("Q08 quarters 7,490 / 14,370 / 15,500 / 12,980",
+          quarters == {"2025-Q1": 7490, "2025-Q2": 14370,
+                       "2025-Q3": 15500, "2025-Q4": 12980},
+          str(quarters))
+    qoq = {r[0]: r[3] for r in q08}
+    check("Q08 QoQ +91.86% / +7.86% / -16.26%",
+          qoq["2025-Q2"] == 91.86 and qoq["2025-Q3"] == 7.86
+          and qoq["2025-Q4"] == -16.26, str(qoq))
+    buckets = {r[0]: (r[1], r[2]) for r in q09}
+    check("Q09 90+ days biggest: PKR 5,900 (3 orders)",
+          buckets["90+ days overdue"] == (3, 5900))
+    check("Q09 current (not yet due): PKR 4,200 (2 orders)",
+          buckets["Current (not yet due)"] == (2, 4200))
+    check("Q10 best day 2025-08-14, PKR 1,000",
+          best[0] == "2025-08-14" and best[1] == 1000, str(best))
+    check("Q10 exactly 175 zero-sales days", zero_days == 175,
+          f"({zero_days})")
+    # .gitignore must keep the built database out of the repo: the
+    # README promises data/demo.db is never uploaded, so the ignore
+    # rule must actually cover it.
+    gitignore = (BASE / ".gitignore").read_text().splitlines()
+    check("gitignore ignores the built demo.db",
+          "*.db" in gitignore
+          and not any(line.strip().startswith("!")
+                      for line in gitignore))
+    # Floor check: locks the suite size so checks can never silently
+    # go missing (24 original + 15 new = 39 before this one).
+    check("suite: at least 39 checks ran", total >= 39)
 
     con.close()
     print(f"\ngrand total: PKR {grand}")

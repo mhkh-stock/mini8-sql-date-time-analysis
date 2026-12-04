@@ -66,8 +66,8 @@ packages to install). Verified on Python 3.12.3, SQLite 3.45.1.
 - **Retention is strong where it exists:** 18 of the 22 ordering
   customers came back for a second order, and 19 of 22 bought
   in their signup month. The risk is at the edges: Ali Haider
-  has not ordered in 128 days, and 2 December signups never
-  ordered at all.
+  has not ordered in 128 days, and 2 signups never ordered at
+  all (one in November, one in December).
 - **Unpaid money is aging:** PKR 5,900 of the PKR 24,660 pending
   is 90+ days overdue — the largest bucket — while only
   PKR 4,200 is not yet due.
@@ -78,7 +78,7 @@ packages to install). Verified on Python 3.12.3, SQLite 3.45.1.
 ## Verification (done before delivery)
 
 - All 10 files execute against `data/demo.db` with no errors.
-- **29 checks pass on every run** (`python3 src/run_queries.py`,
+- **40 checks pass on every run** (`python3 src/run_queries.py`,
   exit 0): base counts (250 orders, 24 customers, 12 pending,
   12 baseline rows); data quality (no NULLs, no duplicate
   order_id, total = qty × unit_price on every row, no order
@@ -89,9 +89,13 @@ packages to install). Verified on Python 3.12.3, SQLite 3.45.1.
   grand total and never falls; weekday shares sum to 100.01%
   (rounding only, check allows ±0.05); cohorts sum to 24
   customers; aging buckets sum to 12 orders and PKR 24,660;
-  query 10 covers all 365 days with ≥20 zero-sales days and
-  its rolling 7-day average on 2025-01-07 (98.57) matches an
-  independent recomputation.
+  query 10 covers all 365 days with exactly 175 zero-sales days
+  and its rolling 7-day average on 2025-01-07 (98.57) matches an
+  independent recomputation. Every headline figure in the
+  Queries table above (best month, YoY range, best/worst
+  weekday, most-lapsed and most-active customer, cohort 19/22
+  and 18 repeat, quarters, biggest aging bucket, best day) is
+  pinned by its own check.
 - One real data bug found and fixed during verification: the
   first 2024 baseline was ~5× the 2025 scale (PKR 256,900),
   which made every YoY figure a meaningless −75% to −84%.
@@ -117,8 +121,8 @@ packages to install). Verified on Python 3.12.3, SQLite 3.45.1.
   (there is no gap to average yet), and `days_since_last_order`
   is NULL for the 2 never-ordered customers.
 
-## Note for the publisher
+## Published
 
-No GitHub repo was created and nothing was pushed, per the task —
-the GitHub App cannot create repos, so this mini stays built
-locally, verified and ready until its repo exists.
+Live on GitHub: https://github.com/mhkh-stock/mini8-sql-date-time-analysis
+(published 7 Nov 2026). The built `data/demo.db` is intentionally not
+uploaded — rebuild it any time with `python3 src/run_queries.py`.
