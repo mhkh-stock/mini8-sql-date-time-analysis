@@ -25,11 +25,11 @@ gaps AS (
 SELECT c.customer_id,
        c.name,
        c.signup_date,
-       g.order_count,
+       COALESCE(g.order_count, 0) AS order_count,
        g.last_order_date,
        CAST(julianday('2025-12-31') - julianday(g.last_order_date)
             AS INTEGER) AS days_since_last_order,
        ROUND(g.avg_gap_days, 1) AS avg_gap_days
 FROM customers AS c
 LEFT JOIN gaps AS g ON g.customer_id = c.customer_id
-ORDER BY days_since_last_order DESC;
+ORDER BY days_since_last_order IS NULL, days_since_last_order DESC;

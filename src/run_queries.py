@@ -307,15 +307,15 @@ def main():
     q07 = results["07"][1]
     check("Q07 cohorts sum to 24 customers",
           sum(r[1] for r in q07) == 24, f"({sum(r[1] for r in q07)})")
-    check("Q07 same+later+never = signed up in every cohort",
-          all(r[2] + r[3] + r[4] == r[1] for r in q07))
+    check("Q07 same+later+before+never = signed up in every cohort",
+          all(r[2] + r[3] + r[4] + r[5] == r[1] for r in q07))
     q08 = results["08"][1]
     check("Q08 4 quarters, sum = grand total",
           len(q08) == 4 and sum(r[1] for r in q08) == grand,
           f"({sum(r[1] for r in q08)})")
     q09 = results["09"][1]
-    check("Q09 5 buckets, 12 orders, PKR 24660",
-          len(q09) == 5 and sum(r[1] for r in q09) == 12
+    check("Q09 6 buckets (incl. invalid-date), 12 orders, PKR 24660",
+          len(q09) == 6 and sum(r[1] for r in q09) == 12
           and sum(r[2] for r in q09) == 24660, str(q09))
     q10 = results["10"][1]
     zero_days = sum(1 for r in q10 if r[1] == 0)
@@ -358,7 +358,7 @@ def main():
     check("Q07 19 of 22 bought in signup month",
           sum(r[3] for r in q07) == 19)
     check("Q07 18 repeat buyers",
-          sum(r[5] for r in q07) == 18)
+          sum(r[6] for r in q07) == 18)
     quarters = {r[0]: r[1] for r in q08}
     check("Q08 quarters 7,490 / 14,370 / 15,500 / 12,980",
           quarters == {"2025-Q1": 7490, "2025-Q2": 14370,
@@ -387,7 +387,23 @@ def main():
                       for line in gitignore))
     # Floor check: locks the suite size so checks can never silently
     # go missing (24 original + 15 new = 39 before this one).
-    check("suite: at least 39 checks ran", total >= 39)
+    var = sqlite3.connect(":memory:")
+    con.backup(var)
+    var.execute("INSERT INTO orders VALUES (9999,'2026-01-15',1,'X','Food',1,1000,1000)")
+    var.execute("INSERT INTO pending_orders VALUES (99,1,500,'not-a-date','unpaid')")
+    def vq(fn):
+        return var.execute((SQL / fn).read_text()).fetchall()
+    check("variant: Q02 ignores 2026 orders (no YoY leak)",
+          [r for r in vq("02_yoy_comparison.sql") if r[0] == "2025-01"][0][2]
+          == [r for r in results["02"][1] if r[0] == "2025-01"][0][2])
+    check("variant: Q08 labels 2026 quarter with its own year",
+          any(r[0] == "2026-Q1" and r[1] == 1000 for r in vq("08_quarterly_summary.sql")))
+    check("variant: Q09 invalid due date gets its own bucket",
+          {r[0]: r[1] for r in vq("09_aging_buckets.sql")}.get("Invalid due date") == 1)
+    check("variant: Q06 never-ordered show 0 orders, sorted last",
+          results["06"][1][-1][3] == 0 and results["06"][1][-2][3] == 0)
+    var.close()
+    check("suite: at least 43 checks ran", total >= 43)
 
     con.close()
     print(f"\ngrand total: PKR {grand}")

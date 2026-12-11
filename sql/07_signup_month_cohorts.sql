@@ -24,6 +24,10 @@ SELECT strftime('%Y-%m', c.signup_date) AS signup_month,
                      AND strftime('%Y-%m', f.first_order_date)
                          > strftime('%Y-%m', c.signup_date)
                 THEN 1 ELSE 0 END) AS first_order_later_month,
+       SUM(CASE WHEN f.first_order_date IS NOT NULL
+                     AND strftime('%Y-%m', f.first_order_date)
+                         < strftime('%Y-%m', c.signup_date)
+                THEN 1 ELSE 0 END) AS first_order_before_signup_month,
        SUM(CASE WHEN f.order_count > 1 THEN 1 ELSE 0 END)
            AS repeat_customers
 FROM customers AS c

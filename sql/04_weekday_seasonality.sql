@@ -3,20 +3,24 @@
 -- to 6 (Saturday); a CASE turns the number into a readable name.
 -- The share column divides each day's revenue by the grand total,
 -- so the seven shares must sum to 100% — that is the check.
-SELECT CAST(strftime('%w', order_date) AS INTEGER) AS weekday_num,
-       CASE CAST(strftime('%w', order_date) AS INTEGER)
-            WHEN 0 THEN 'Sunday'
-            WHEN 1 THEN 'Monday'
-            WHEN 2 THEN 'Tuesday'
-            WHEN 3 THEN 'Wednesday'
-            WHEN 4 THEN 'Thursday'
-            WHEN 5 THEN 'Friday'
-            ELSE 'Saturday'
-       END AS weekday,
-       COUNT(*) AS orders,
-       SUM(total) AS revenue_pkr,
-       ROUND(100.0 * SUM(total)
-             / (SELECT SUM(total) FROM orders), 2) AS share_pct
-FROM orders
-GROUP BY weekday_num
-ORDER BY weekday_num;
+WITH weekdays(weekday_num, weekday) AS (
+    VALUES (0, 'Sunday'), (1, 'Monday'), (2, 'Tuesday'),
+           (3, 'Wednesday'), (4, 'Thursday'), (5, 'Friday'),
+           (6, 'Saturday')
+),
+daily AS (
+    SELECT CAST(strftime('%w', order_date) AS INTEGER) AS weekday_num,
+           COUNT(*) AS orders,
+           SUM(total) AS revenue
+    FROM orders
+    GROUP BY weekday_num
+)
+SELECT w.weekday_num,
+       w.weekday,
+       COALESCE(d.orders, 0) AS orders,
+       COALESCE(d.revenue, 0) AS revenue_pkr,
+       ROUND(100.0 * COALESCE(d.revenue, 0)
+             / NULLIF((SELECT SUM(total) FROM orders), 0), 2) AS share_pct
+FROM weekdays AS w
+LEFT JOIN daily AS d ON d.weekday_num = w.weekday_num
+ORDER BY w.weekday_num;

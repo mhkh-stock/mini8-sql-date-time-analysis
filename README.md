@@ -47,7 +47,7 @@ packages to install). Verified on Python 3.12.3, SQLite 3.45.1.
 | `sql/06_days_since_last_order.sql` | Who has gone quiet, and how long is the usual gap? | `LAG()` per customer + `julianday` difference vs 2025-12-31 | 24 rows; most lapsed: Ali Haider, 128 days; most active: Ayesha Khan, 35 orders, last order 2025-12-31 |
 | `sql/07_signup_month_cohorts.sql` | Do customers buy in their signup month, later, or never? | Cohort = `strftime('%Y-%m', signup_date)` | 14 cohorts; 19 of 22 buyers first ordered in their signup month; 18 repeat buyers |
 | `sql/08_quarterly_summary.sql` | How did each quarter do vs the last? | Quarter arithmetic `(month−1)/3+1` + `LAG()` | 4 rows; Q1 7,490 · Q2 14,370 (+91.86%) · Q3 15,500 (+7.86%) · Q4 12,980 (−16.26%) |
-| `sql/09_aging_buckets.sql` | How old is the unpaid money? | `julianday` overdue days + CASE buckets | 5 buckets; 90+ days is the biggest: PKR 5,900 (3 orders); total pending PKR 24,660 |
+| `sql/09_aging_buckets.sql` | How old is the unpaid money? | `julianday` overdue days + CASE buckets | 5 aging buckets (+ an invalid-date row, 0 here); 90+ days is the biggest: PKR 5,900 (3 orders); total pending PKR 24,660 |
 | `sql/10_best_worst_days_rolling_avg.sql` | Best/worst days, and the 7-day trend? | Recursive 365-day spine + rolling `AVG() OVER (ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)` | 365 rows; best day 2025-08-14, PKR 1,000; 175 zero-sales days; rolling 7-day avg on 2025-01-07 = 98.57 |
 
 ## Key findings (from the verified run)
@@ -78,7 +78,7 @@ packages to install). Verified on Python 3.12.3, SQLite 3.45.1.
 ## Verification (done before delivery)
 
 - All 10 files execute against `data/demo.db` with no errors.
-- **40 checks pass on every run** (`python3 src/run_queries.py`,
+- **44 checks pass on every run** (`python3 src/run_queries.py`,
   exit 0): base counts (250 orders, 24 customers, 12 pending,
   12 baseline rows); data quality (no NULLs, no duplicate
   order_id, total = qty × unit_price on every row, no order

@@ -4,3 +4,4 @@ Current (not yet due) | 2 | 4200
 31-60 days overdue | 2 | 3850
 61-90 days overdue | 2 | 5060
 90+ days overdue | 3 | 5900
+Invalid due date | 0 | 0

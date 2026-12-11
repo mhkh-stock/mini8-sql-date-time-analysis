@@ -8,13 +8,14 @@ WITH monthly AS (
     SELECT strftime('%Y-%m', order_date) AS month,
            SUM(total) AS revenue_2025
     FROM orders
+    WHERE strftime('%Y', order_date) = '2025'
     GROUP BY month
 )
 SELECT '2025-' || substr(b.month, 6, 2) AS month,
        b.revenue_pkr AS revenue_2024_pkr,
        COALESCE(m.revenue_2025, 0) AS revenue_2025_pkr,
        ROUND(100.0 * (COALESCE(m.revenue_2025, 0) - b.revenue_pkr)
-             / b.revenue_pkr, 2) AS yoy_growth_pct
+             / NULLIF(b.revenue_pkr, 0), 2) AS yoy_growth_pct
 FROM baseline_2024 AS b
 LEFT JOIN monthly AS m
        ON substr(m.month, 6, 2) = substr(b.month, 6, 2)
